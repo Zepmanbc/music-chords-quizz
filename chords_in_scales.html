@@ -31,20 +31,6 @@
         font-size: 19px;
         margin: 0 0 4px;
       }
-      .help {
-        font-size: 13px;
-        color: #596273;
-        margin: 0;
-        line-height: 1.35;
-      }
-      button {
-        border: 0;
-        border-radius: 9px;
-        padding: 9px 13px;
-        background: #263750;
-        color: white;
-        font-size: 14px;
-      }
       .status {
         font-size: 12px;
         color: #596273;
@@ -392,11 +378,6 @@
         const rh = rowHeight();
         offsetY = Math.round(offsetY / rh) * rh;
         updateTransform();
-        const steps = Math.round(-offsetY / rh);
-        status.textContent =
-          steps === 0
-            ? "Position : C majeur"
-            : `Décalage : ${steps > 0 ? "+" : ""}${steps} rangée(s)`;
       }
       viewport.addEventListener("pointerdown", (e) => {
         dragging = true;
@@ -420,6 +401,40 @@
       viewport.addEventListener("pointerup", endDrag);
       viewport.addEventListener("pointercancel", endDrag);
       window.addEventListener("resize", makeMask);
+
+      let lastTap = 0;
+      let maskHidden = false;
+      window.addEventListener("pointerup", (e) => {
+        const now = Date.now();
+        if (now - lastTap < 300) {
+          console.log("Double tap / clic !");
+          if (maskHidden) {
+            document.querySelector("#shade rect.cover").style.fill =
+              "rgba(13, 20, 32, 0.78)";
+            document.querySelectorAll("text.cadence").forEach((el) => {
+              el.style.strokeWidth = "2";
+            });
+            document.querySelectorAll("#shade rect.edge").forEach((el) => {
+              el.style.strokeWidth = "2.4";
+            });
+            maskHidden = false;
+          } else {
+            document.querySelector("#shade rect.cover").style.fill =
+              "rgba(13, 20, 32, 0)";
+            document.querySelectorAll("text.cadence").forEach((el) => {
+              el.style.strokeWidth = "0";
+            });
+            document.querySelectorAll("#shade rect.edge").forEach((el) => {
+              el.style.strokeWidth = "0";
+            });
+            maskHidden = true;
+          }
+          lastTap = 0;
+        } else {
+          lastTap = now;
+        }
+      });
+
       makeMask();
     </script>
   </body>
