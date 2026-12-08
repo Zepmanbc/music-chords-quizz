@@ -205,6 +205,7 @@
           id: "minor",
           title: "Mineurs",
           rows: [
+            ["A♭m", "C♭ · E♭ · G♭"],
             ["E♭m", "G♭ · B♭ · D♭"],
             ["B♭m", "D♭ · F · A♭"],
             ["Fm", "A♭ · C · E♭"],
@@ -217,12 +218,15 @@
             ["F♯m", "A · C♯ · E"],
             ["C♯m", "E · G♯ · B"],
             ["G♯m", "B · D♯ · F♯"],
+            ["D♯m", "F# · A♯ · C♯"],
+            ["A♯m", "C# · E♯ · G♯"],
           ],
         },
         {
           id: "dominant",
           title: "Dominantes 7",
           rows: [
+            ["D♭7", "A · A♭ · C♭"],
             ["A♭7", "C · E♭ · G♭"],
             ["E♭7", "G · B♭ · D♭"],
             ["B♭7", "D · F · A♭"],
@@ -241,6 +245,7 @@
           id: "major",
           title: "Majeurs",
           rows: [
+            ["G♭△", "B♭ · D♭ · F"],
             ["D♭△", "F · A♭ · C"],
             ["A♭△", "C · E♭ · G"],
             ["E♭△", "G · B♭ · D"],
@@ -259,6 +264,7 @@
           id: "diminished",
           title: "Demi-diminués",
           rows: [
+            ["Fø", "A♭ · C♭ · E♭"],
             ["Cø", "E♭ · G♭ · B♭"],
             ["Gø", "B♭ · D♭ · F"],
             ["Dø", "F · A♭ · C"],
@@ -334,13 +340,13 @@
         outlines.innerHTML = "";
         // Fenêtres du masque C majeur : Dm/Am/Em, G7, F et C, Bø.
         const windows = [
-          [0, 5, 1, "II"],
-          [0, 6, 1, "VI"],
-          [0, 7, 1, "III"],
-          [1, 5, 1, "V"],
-          [2, 4, 1, "IV"],
-          [2, 5, 1, "I"],
-          [3, 5, 1, "VII"],
+          [0, 6, 1, "II"],
+          [0, 7, 1, "VI"],
+          [0, 8, 1, "III"],
+          [1, 6, 1, "V"],
+          [2, 5, 1, "IV"],
+          [2, 6, 1, "I"],
+          [3, 6, 1, "VII"],
         ];
         windows.forEach(([col, first, count, txt]) => {
           const x = col * colW + 1,
