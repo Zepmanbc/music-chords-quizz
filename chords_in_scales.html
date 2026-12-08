@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+    />
+    <meta name="theme-color" content="#172033" />
+    <title>Masque de gammes</title>
+    <style>
+      :root {
+        --row-h: 54px;
+        --ink: #172033;
+        --line: #c8ccd3;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family:
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          sans-serif;
+        color: var(--ink);
+        background: #111;
+      }
+      h1 {
+        font-size: 19px;
+        margin: 0 0 4px;
+      }
+      .help {
+        font-size: 13px;
+        color: #596273;
+        margin: 0;
+        line-height: 1.35;
+      }
+      button {
+        border: 0;
+        border-radius: 9px;
+        padding: 9px 13px;
+        background: #263750;
+        color: white;
+        font-size: 14px;
+      }
+      .status {
+        font-size: 12px;
+        color: #596273;
+      }
+      #viewport {
+        position: relative;
+        height: min(72vh, 1000px);
+        min-height: 1000px;
+        overflow: hidden;
+        background: white;
+        border-top: 1px solid #d5d9df;
+        border-bottom: 1px solid #d5d9df;
+        touch-action: none;
+        user-select: none;
+        cursor: grab;
+      }
+      #viewport.dragging {
+        cursor: grabbing;
+      }
+      #table {
+        position: absolute;
+        inset: 0 auto auto 0;
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        will-change: transform;
+      }
+      .group {
+        min-width: 0;
+        border-right: 1px solid #aeb4be;
+      }
+      .group:last-child {
+        border-right: 0;
+      }
+      .group-title {
+        height: 38px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: clamp(10px, 2.7vw, 14px);
+        border-bottom: 1px solid #aeb4be;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .minor .group-title,
+      .minor .chord {
+        background: #dcebd6;
+      }
+      .dominant .group-title,
+      .dominant .chord {
+        background: #f4d8da;
+      }
+      .major .group-title,
+      .major .chord {
+        background: #d7e5fa;
+      }
+      .diminished .group-title,
+      .diminished .chord {
+        background: #fff0c8;
+      }
+      .row {
+        height: var(--row-h);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        border-bottom: 1px solid var(--line);
+        border-right: 0;
+        overflow: hidden;
+        line-height: 1.1;
+      }
+      .chord {
+        font-size: clamp(12px, 3.2vw, 17px);
+        font-weight: 650;
+        width: 100%;
+        text-align: center;
+        padding: 4px 1px 2px;
+      }
+      .notes {
+        font-size: clamp(10px, 2.65vw, 14px);
+        letter-spacing: 0.01em;
+        white-space: nowrap;
+        padding: 2px 1px 4px;
+      }
+      #shade {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      #shade rect.cover {
+        fill: rgba(13, 20, 32, 0.78);
+      }
+      text.cadence {
+        fill: #e3342f;
+        stroke: #e3342f;
+        stroke-width: 2;
+        vector-effect: non-scaling-stroke;
+      }
+      #shade rect.edge {
+        fill: none;
+        stroke: #e3342f;
+        stroke-width: 2.4;
+        vector-effect: non-scaling-stroke;
+      }
+      @media (max-width: 360px) {
+        :root {
+          --row-h: 50px;
+        }
+        .group-title {
+          font-size: 10px;
+        }
+        .chord {
+          font-size: 11px;
+        }
+        .notes {
+          font-size: 9px;
+          letter-spacing: -0.03em;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="viewport" aria-label="Tableau d'accords déplaçable">
+      <div id="table"></div>
+      <svg id="shade" aria-hidden="true">
+        <defs>
+          <mask id="cutouts" maskUnits="userSpaceOnUse">
+            <rect
+              id="mask-bg"
+              x="0"
+              y="0"
+              width="100%"
+              height="100%"
+              fill="white"
+            />
+            <g id="holes" fill="black"></g>
+            <g id="cadences" fill="black"></g>
+          </mask>
+        </defs>
+        <rect
+          class="cover"
+          x="0"
+          y="0"
+          width="100%"
+          height="100%"
+          mask="url(#cutouts)"
+        />
+        <g id="outlines"></g>
+      </svg>
+    </div>
+
+    <script>
+      const groups = [
+        {
+          id: "minor",
+          title: "Mineurs",
+          rows: [
+            ["A♭m", "C♭ · E♭ · G♭"],
+            ["E♭m", "G♭ · B♭ · D♭"],
+            ["B♭m", "D♭ · F · A♭"],
+            ["Fm", "A♭ · C · E♭"],
+            ["Cm", "E♭ · G · B♭"],
+            ["Gm", "B♭ · D · F"],
+            ["Dm", "F · A · C"],
+            ["Am", "C · E · G"],
+            ["Em", "G · B · D"],
+            ["Bm", "D · F♯ · A"],
+            ["F♯m", "A · C♯ · E"],
+            ["C♯m", "E · G♯ · B"],
+            ["G♯m", "B · D♯ · F♯"],
+            ["D♯m", "F# · A♯ · C♯"],
+            ["A♯m", "C# · E♯ · G♯"],
+          ],
+        },
+        {
+          id: "dominant",
+          title: "Dominantes 7",
+          rows: [
+            ["D♭7", "A · A♭ · C♭"],
+            ["A♭7", "C · E♭ · G♭"],
+            ["E♭7", "G · B♭ · D♭"],
+            ["B♭7", "D · F · A♭"],
+            ["F7", "A · C · E♭"],
+            ["C7", "E · G · B♭"],
+            ["G7", "B · D · F"],
+            ["D7", "F♯ · A · C"],
+            ["A7", "C♯ · E · G"],
+            ["E7", "G♯ · B · D"],
+            ["B7", "D♯ · F♯ · A"],
+            ["F♯7", "A♯ · C♯ · E"],
+            ["C♯7", "E♯ · G♯ · B"],
+          ],
+        },
+        {
+          id: "major",
+          title: "Majeurs",
+          rows: [
+            ["G♭△", "B♭ · D♭ · F"],
+            ["D♭△", "F · A♭ · C"],
+            ["A♭△", "C · E♭ · G"],
+            ["E♭△", "G · B♭ · D"],
+            ["B♭△", "D · F · A"],
+            ["F△", "A · C · E"],
+            ["C△", "E · G · B"],
+            ["G△", "B · D · F♯"],
+            ["D△", "F♯ · A · C♯"],
+            ["A△", "C♯ · E · G♯"],
+            ["E△", "G♯ · B · D♯"],
+            ["B△", "D♯ · F♯ · A♯"],
+            ["F♯△", "A♯ · C♯ · E♯"],
+          ],
+        },
+        {
+          id: "diminished",
+          title: "Demi-diminués",
+          rows: [
+            ["Fø", "A♭ · C♭ · E♭"],
+            ["Cø", "E♭ · G♭ · B♭"],
+            ["Gø", "B♭ · D♭ · F"],
+            ["Dø", "F · A♭ · C"],
+            ["Aø", "C · E♭ · G"],
+            ["Eø", "G · B♭ · D"],
+            ["Bø", "D · F · A"],
+            ["F♯ø", "A · C · E"],
+            ["C♯ø", "E · G · B"],
+            ["G♯ø", "B · D · F♯"],
+            ["D♯ø", "F♯ · A · C♯"],
+            ["A♯ø", "C♯ · E · G♯"],
+            ["E♯ø", "G♯ · B · D♯"],
+          ],
+        },
+      ];
+
+      const viewport = document.getElementById("viewport");
+      const table = document.getElementById("table");
+      const svg = document.getElementById("shade");
+      const holes = document.getElementById("holes");
+      const cadences = document.getElementById("cadences");
+      const outlines = document.getElementById("outlines");
+      const status = document.getElementById("status");
+      let offsetY = 0,
+        startY = 0,
+        baseY = 0,
+        dragging = false;
+
+      groups.forEach((g) => {
+        const panel = document.createElement("section");
+        panel.className = `group ${g.id}`;
+        const title = document.createElement("div");
+        title.className = "group-title";
+        title.textContent = g.title;
+        panel.appendChild(title);
+        g.rows.forEach(([chord, notes]) => {
+          const row = document.createElement("div");
+          row.className = "row";
+          const c = document.createElement("div");
+          c.className = "chord";
+          c.textContent = chord;
+          const n = document.createElement("div");
+          n.className = "notes";
+          n.textContent = notes;
+          row.append(c, n);
+          panel.appendChild(row);
+        });
+        table.appendChild(panel);
+      });
+
+      function rowHeight() {
+        return parseFloat(
+          getComputedStyle(document.documentElement).getPropertyValue(
+            "--row-h",
+          ),
+        );
+      }
+      function updateTransform() {
+        table.style.transform = `translateY(${offsetY}px)`;
+      }
+      function makeMask() {
+        const w = viewport.clientWidth,
+          h = viewport.clientHeight;
+        const titleH = 38,
+          rh = rowHeight(),
+          colW = w / 4;
+        svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+        svg.setAttribute("preserveAspectRatio", "none");
+        document.getElementById("mask-bg").setAttribute("width", w);
+        document.getElementById("mask-bg").setAttribute("height", h);
+        holes.innerHTML = "";
+        cadences.innerHTML = "";
+        outlines.innerHTML = "";
+        // Fenêtres du masque C majeur : Dm/Am/Em, G7, F et C, Bø.
+        const windows = [
+          [0, 6, 1, "II"],
+          [0, 7, 1, "VI"],
+          [0, 8, 1, "III"],
+          [1, 6, 1, "V"],
+          [2, 5, 1, "IV"],
+          [2, 6, 1, "I"],
+          [3, 6, 1, "VII"],
+        ];
+        windows.forEach(([col, first, count, txt]) => {
+          const x = col * colW + 1,
+            y = titleH + first * rh + 1,
+            ww = colW - 2,
+            hh = count * rh - 2;
+          const r = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "rect",
+          );
+          r.setAttribute("x", x);
+          r.setAttribute("y", y);
+          r.setAttribute("width", ww);
+          r.setAttribute("height", hh);
+          holes.appendChild(r);
+          const e = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "rect",
+          );
+          const t = document.createElementNS(
+            "http://www.w3.org/2000/svg",
+            "text",
+          );
+          t.setAttribute("x", x + 18);
+          t.setAttribute("y", y + 18);
+          // t.setAttribute("fill", "#ff0000");
+          t.setAttribute("class", "cadence");
+          t.setAttribute("font-size", "20");
+          t.setAttribute("font-weight", "bold");
+          t.setAttribute("text-anchor", "middle");
+          t.setAttribute("dominant-baseline", "middle");
+          t.textContent = txt;
+          cadences.appendChild(t);
+          e.setAttribute("x", x);
+          e.setAttribute("y", y);
+          e.setAttribute("width", ww);
+          e.setAttribute("height", hh);
+          e.setAttribute("class", "edge");
+          outlines.appendChild(e);
+        });
+      }
+      function snapAndUpdate() {
+        const rh = rowHeight();
+        offsetY = Math.round(offsetY / rh) * rh;
+        updateTransform();
+        const steps = Math.round(-offsetY / rh);
+        status.textContent =
+          steps === 0
+            ? "Position : C majeur"
+            : `Décalage : ${steps > 0 ? "+" : ""}${steps} rangée(s)`;
+      }
+      viewport.addEventListener("pointerdown", (e) => {
+        dragging = true;
+        viewport.classList.add("dragging");
+        viewport.setPointerCapture(e.pointerId);
+        startY = e.clientY;
+        baseY = offsetY;
+      });
+      viewport.addEventListener("pointermove", (e) => {
+        if (!dragging) return;
+        // Déplacement strictement vertical : aucune variation horizontale.
+        offsetY = baseY + (e.clientY - startY);
+        updateTransform();
+      });
+      function endDrag() {
+        if (!dragging) return;
+        dragging = false;
+        viewport.classList.remove("dragging");
+        snapAndUpdate();
+      }
+      viewport.addEventListener("pointerup", endDrag);
+      viewport.addEventListener("pointercancel", endDrag);
+      window.addEventListener("resize", makeMask);
+      makeMask();
+    </script>
+  </body>
+</html>
